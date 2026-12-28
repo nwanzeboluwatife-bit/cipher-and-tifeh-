@@ -1,10 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Friendship Quiz | Cipher & Tifeh</title>
-<style>
+<title>Friendship Quiz | Cipher & Tifeh</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#090711;color:white;font-family:Arial,sans-serif;min-height:100vh;padding:25px 18px}
 .container{max-width:500px;margin:auto}
@@ -26,46 +24,29 @@ button:disabled{opacity:.4}
 .result{text-align:center;display:none}
 .score{font-size:55px;color:#c59aff;margin:20px}
 .small{font-size:12px;color:#aaa4b8;margin-top:15px;line-height:1.6}
-</style>
-</head>
-<body>
-<div class="container">
-<header>
+</style></head><body>
+<div class="container"><header>
 <div class="logo">C&T / HUB</div>
 <a class="back" href="index.html">← HOME</a>
-</header>
-
-<section id="quiz">
+</header><section id="quiz">
 <div class="tag">FRIENDSHIP TEST / 001</div>
 <h1>How well do you know each other?</h1>
-<p class="subtitle">Ten questions. One friendship. Let's see how much you really know.</p>
-<div class="card">
+<p class="subtitle">Ten questions. One friendship. Let's see how much you really know.</p><div class="card">
 <div id="counter">QUESTION 1 OF 10</div>
 <div class="progress"><div class="bar" id="bar"></div></div>
 <div class="question" id="question"></div>
 <div class="options" id="options"></div>
 <button id="next" disabled>Next question →</button>
 </div>
-</section>
-
-<section class="card result" id="result">
+</section><section class="card result" id="result">
 <div class="tag">TEST COMPLETED</div>
 <h1>Your result</h1>
 <div class="score" id="score"></div>
 <h2 id="message"></h2>
-<p class="small" id="saveStatus">Saving your result...</p>
+<p class="small" id="saveStatus">Checking your account...</p>
 <button onclick="location.reload()">Try again</button>
 <button onclick="location.href='index.html'">Return home</button>
-</section>
-</div>
-
-<script type="module">
-import {auth, db, addDoc, collection, serverTimestamp}
-from "./firebase.js";
-
-import {onAuthStateChanged}
-from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-
+</section></div><script>
 const questions=[
 {q:"What makes a friendship strong?",a:["Trust and honesty","Only having fun","Always agreeing","Buying gifts"],c:0},
 {q:"What should you do when your friend is upset?",a:["Ignore them","Listen and support them","Laugh at them","Change the subject"],c:1},
@@ -79,27 +60,132 @@ const questions=[
 {q:"What should friendship feel like?",a:["A competition","A burden","A safe and happy space","A constant argument"],c:2}
 ];
 
-let current=0,answers=[],selected=null;
-let currentUser=null;
+let current=0;
+let answers=[];
+let selected=null;
+
+function showQuestion(){
+const q=questions[current];
+selected=null;
+
+document.getElementById("counter").textContent=
+"QUESTION "+(current+1)+" OF 10";
+
+document.getElementById("question").textContent=q.q;
+
+document.getElementById("bar").style.width=
+(current/10*100)+"%";
+
+const options=document.getElementById("options");
+options.innerHTML="";
+
+const next=document.getElementById("next");
+next.disabled=true;
+next.textContent=current===9?"See my result →":"Next question →";
+
+q.a.forEach((answer,index)=>{
+const button=document.createElement("button");
+button.className="option";
+button.textContent=answer;
+
+button.onclick=()=>{
+selected=index;
+document.querySelectorAll(".option").forEach(item=>{
+item.classList.remove("selected");
+});
+button.classList.add("selected");
+next.disabled=false;
+};
+
+options.appendChild(button);
+});
+}
+
+document.getElementById("next").onclick=()=>{
+if(selected===null)return;
+
+answers.push(selected);
+
+if(current<9){
+current++;
+showQuestion();
+}else{
+finishQuiz();
+}
+};
+
+function finishQuiz(){
+let score=0;
+
+answers.forEach((answer,index)=>{
+if(answer===questions[index].c)score++;
+});
+
+document.getElementById("quiz").style.display="none";
+document.getElementById("result").style.display="block";
+document.getElementById("score").textContent=score+"/10";
+
+document.getElementById("message").textContent=
+score>=9?"Friendship expert! 🏆":
+score>=7?"You know what friendship means! 💜":
+score>=5?"There's room to learn more!":
+"Keep learning about friendship!";
+
+document.getElementById("saveStatus").textContent="Saving your result...";
+
+window.dispatchEvent(new CustomEvent("quizFinished",{
+detail:{score:score,total:10}
+}));
+}
+
+showQuestion();
+</script><script type="module">
+import {auth,db,addDoc,collection,serverTimestamp}
+from "./firebase.js";
+
+import {onAuthStateChanged}
+from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 const approvedMembers={
 "ozoemenad4@gmail.com":"Cipher",
 "nwanzeboluwatife@gmail.com":"Tifeh"
 };
 
-const nextButton=document.getElementById("next");
+let currentUser=null;
 
 onAuthStateChanged(auth,(user)=>{
-  if(!user){
-    location.replace("login.html");
-    return;
-  }
-  currentUser=user;
+currentUser=user;
 });
 
-function showQuestion(){
-selected=null;
-const q=questions[current];
-document.getElementById("counter").textContent=`QUESTION ${current+1} OF ${questions.length}`;
-document.getElementById("question").textContent=q.q;
-document
+window.addEventListener("quizFinished",async(event)=>{
+const status=document.getElementById("saveStatus");
+
+try{
+if(!currentUser){
+throw new Error("Login session not ready. Please refresh and try again.");
+}
+
+const email=currentUser.email.toLowerCase();
+const name=approvedMembers[email];
+
+if(!name){
+throw new Error("Account not recognised.");
+}
+
+await addDoc(collection(db,"shared","friendship","quizScores"),{
+name:name,
+email:email,
+score:event.detail.score,
+total:event.detail.total,
+createdAt:serverTimestamp()
+});
+
+status.textContent="Your score has been saved online! 💜";
+
+}catch(error){
+console.error(error);
+status.textContent="Score not saved: "+error.message;
+}
+});
+</script></body>
+</html>
