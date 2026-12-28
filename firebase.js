@@ -4,9 +4,8 @@ import {
 getAuth,
 createUserWithEmailAndPassword,
 signInWithEmailAndPassword,
+sendEmailVerification,
 signOut
-  signOut,
-  sendEmailVerification
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import {
@@ -17,22 +16,12 @@ getDoc
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
-apiKey: // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyBLdFGt-FVWIfZhTB-xrePx_qoy48fAt5U",
-  authDomain: "cipher-and-tifeh.firebaseapp.com",
-  projectId: "cipher-and-tifeh",
-  storageBucket: "cipher-and-tifeh.firebasestorage.app",
-  messagingSenderId: "409953877273",
-  appId: "1:409953877273:web:367eda7af0045f332b9988",
-  measurementId: "G-LRQJHN4L3B"
-};,
+apiKey: "AIzaSyBLdFGt-FVWIfZhTB-xrePx_qoy48fAt5U",
 authDomain: "cipher-and-tifeh.firebaseapp.com",
 projectId: "cipher-and-tifeh",
 storageBucket: "cipher-and-tifeh.firebasestorage.app",
 messagingSenderId: "409953877273",
-appId: "1:409953877273:web:367eda7af0045f332b9988",
-measurementId: "G-LRQJHN4L3B"
+appId: "1:409953877273:web:367eda7af0045f332b9988"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -43,10 +32,9 @@ export const db = getFirestore(app);
 export {
 createUserWithEmailAndPassword,
 signInWithEmailAndPassword,
+sendEmailVerification,
 signOut,
-  signOut,
-  sendEmailVerification,
-  doc,
+doc,
 setDoc,
 getDoc
 };
