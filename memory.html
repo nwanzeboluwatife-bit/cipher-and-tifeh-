@@ -1,0 +1,149 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory Vault | Cipher & Tifeh</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#080812;color:white;font-family:Arial,sans-serif}
+.container{max-width:550px;margin:auto}
+h1{color:#c49aff;text-align:center}
+.subtitle{text-align:center;color:#aaa}
+.box,.memory{background:#141426;border:1px solid #792cff;border-radius:15px;padding:18px;margin:18px 0}
+input,textarea{width:100%;padding:13px;margin:8px 0;background:#080812;color:white;border:1px solid #555;border-radius:8px;font-size:15px}
+textarea{min-height:100px;resize:vertical}
+button{background:#8b35ff;color:white;border:0;padding:13px 20px;border-radius:9px;cursor:pointer;font-size:15px}
+button:disabled{opacity:.5}
+.back{background:#29293d}
+.memory h3{color:#c49aff;margin-top:0}
+.memory small{color:#aaa}
+#status{color:#c49aff}
+</style>
+</head>
+<body>
+<div class="container">
+<p class="subtitle">CIPHER & TIFEH</p>
+<h1>Memory Vault 🔐</h1>
+<p class="subtitle">Every memory deserves a place.</p><div class="box">
+<h3>Save a memory ✨</h3>
+<input id="title" placeholder="Give this memory a title">
+<textarea id="story" placeholder="Tell the story..."></textarea>
+<button id="saveBtn" onclick="saveMemory()">Save Memory</button>
+<p id="status"></p>
+</div><h2>Our Memories 💜</h2>
+<div id="memories">Loading memories...</div><button class="back" onclick="location.href='index.html'">Back to Hub</button>
+
+</div><script type="module">
+import {
+auth,db,addDoc,collection,serverTimestamp,
+onSnapshot,query,orderBy
+} from "./firebase.js";
+
+import {
+onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+const names={
+"ozoemenad4@gmail.com":"Cipher",
+"nwanzeboluwatife@gmail.com":"Tifeh"
+};
+
+let currentUser=null;
+let stopListening=null;
+
+onAuthStateChanged(auth,user=>{
+if(!user || !names[user.email]){
+location.href="login.html";
+return;
+}
+currentUser=user;
+loadMemories();
+});
+
+async function saveMemory(){
+if(!currentUser)return;
+
+const title=document.getElementById("title").value.trim();
+const story=document.getElementById("story").value.trim();
+const status=document.getElementById("status");
+const btn=document.getElementById("saveBtn");
+
+if(!title || !story){
+status.textContent="Please fill in both fields.";
+return;
+}
+
+btn.disabled=true;
+status.textContent="Saving...";
+
+try{
+await addDoc(
+collection(db,"shared","friendship","memories"),
+{
+title:title,
+story:story,
+name:names[currentUser.email],
+email:currentUser.email,
+createdAt:serverTimestamp()
+}
+);
+
+document.getElementById("title").value="";
+document.getElementById("story").value="";
+status.textContent="Memory saved successfully! 💜";
+
+}catch(error){
+status.textContent="Could not save memory. Please try again.";
+console.error(error);
+}
+
+btn.disabled=false;
+}
+
+function loadMemories(){
+const memoryList=document.getElementById("memories");
+
+const q=query(
+collection(db,"shared","friendship","memories"),
+orderBy("createdAt","desc")
+);
+
+if(stopListening)stopListening();
+
+stopListening=onSnapshot(q,snapshot=>{
+memoryList.innerHTML="";
+
+if(snapshot.empty){
+memoryList.innerHTML="<p>No memories yet. Create your first one! 💜</p>";
+return;
+}
+
+snapshot.forEach(document=>{
+const data=document.data();
+const date=data.createdAt?.toDate().toLocaleString() || "Just now";
+
+const item=document.createElement("div");
+item.className="memory";
+
+const heading=document.createElement("h3");
+heading.textContent=data.title;
+
+const author=document.createElement("small");
+author.textContent="Saved by "+data.name+" • "+date;
+
+const story=document.createElement("p");
+story.textContent=data.story;
+
+item.append(heading,author,story);
+memoryList.appendChild(item);
+});
+
+},error=>{
+memoryList.textContent="Could not load memories.";
+console.error(error);
+});
+}
+
+window.saveMemory=saveMemory;
+</script></body>
+</html>
