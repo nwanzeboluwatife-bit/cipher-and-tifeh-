@@ -1,8 +1,10 @@
-<!DOCTYPE html><html lang="en">
+<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Friendship Quiz | Cipher & Tifeh</title><style>
+<title>Friendship Quiz | Cipher & Tifeh</title>
+<style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#090711;color:white;font-family:Arial,sans-serif;min-height:100vh;padding:25px 18px}
 .container{max-width:500px;margin:auto}
@@ -23,30 +25,47 @@ button{background:#9855d1;color:white;border:0;border-radius:10px;padding:15px;w
 button:disabled{opacity:.4}
 .result{text-align:center;display:none}
 .score{font-size:55px;color:#c59aff;margin:20px}
-.small{font-size:12px;color:#aaa4b8;margin-top:15px}
-</style></head><body>
-<div class="container"><header>
+.small{font-size:12px;color:#aaa4b8;margin-top:15px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
 <div class="logo">C&T / HUB</div>
 <a class="back" href="index.html">← HOME</a>
-</header><section id="quiz">
+</header>
+
+<section id="quiz">
 <div class="tag">FRIENDSHIP TEST / 001</div>
 <h1>How well do you know each other?</h1>
-<p class="subtitle">Ten questions. One friendship. Let's see how much you really know.</p><div class="card">
+<p class="subtitle">Ten questions. One friendship. Let's see how much you really know.</p>
+<div class="card">
 <div id="counter">QUESTION 1 OF 10</div>
 <div class="progress"><div class="bar" id="bar"></div></div>
 <div class="question" id="question"></div>
 <div class="options" id="options"></div>
 <button id="next" disabled>Next question →</button>
 </div>
-</section><section class="card result" id="result">
+</section>
+
+<section class="card result" id="result">
 <div class="tag">TEST COMPLETED</div>
 <h1>Your result</h1>
 <div class="score" id="score"></div>
 <h2 id="message"></h2>
-<p class="small">Take a screenshot and share your result with your friend!</p>
+<p class="small" id="saveStatus">Saving your result...</p>
 <button onclick="location.reload()">Try again</button>
 <button onclick="location.href='index.html'">Return home</button>
-</section></div><script>
+</section>
+</div>
+
+<script type="module">
+import {auth, db, addDoc, collection, serverTimestamp}
+from "./firebase.js";
+
+import {onAuthStateChanged}
+from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
 const questions=[
 {q:"What makes a friendship strong?",a:["Trust and honesty","Only having fun","Always agreeing","Buying gifts"],c:0},
 {q:"What should you do when your friend is upset?",a:["Ignore them","Listen and support them","Laugh at them","Change the subject"],c:1},
@@ -61,57 +80,26 @@ const questions=[
 ];
 
 let current=0,answers=[],selected=null;
+let currentUser=null;
+
+const approvedMembers={
+"ozoemenad4@gmail.com":"Cipher",
+"nwanzeboluwatife@gmail.com":"Tifeh"
+};
+
+const nextButton=document.getElementById("next");
+
+onAuthStateChanged(auth,(user)=>{
+  if(!user){
+    location.replace("login.html");
+    return;
+  }
+  currentUser=user;
+});
 
 function showQuestion(){
 selected=null;
 const q=questions[current];
 document.getElementById("counter").textContent=`QUESTION ${current+1} OF ${questions.length}`;
 document.getElementById("question").textContent=q.q;
-document.getElementById("bar").style.width=((current)/questions.length*100)+"%";
-document.getElementById("next").disabled=true;
-document.getElementById("next").textContent=current===questions.length-1?"See my result →":"Next question →";
-
-const options=document.getElementById("options");
-options.innerHTML="";
-q.a.forEach((answer,index)=>{
-const btn=document.createElement("button");
-btn.className="option";
-btn.textContent=answer;
-btn.onclick=()=>{
-selected=index;
-document.querySelectorAll(".option").forEach(b=>b.classList.remove("selected"));
-btn.classList.add("selected");
-document.getElementById("next").disabled=false;
-};
-options.appendChild(btn);
-});
-}
-
-document.getElementById("next").onclick=()=>{
-if(selected===null)return;
-answers.push(selected);
-if(current<questions.length-1){
-current++;
-showQuestion();
-}else{
-showResult();
-}
-};
-
-function showResult(){
-let score=0;
-answers.forEach((answer,index)=>{if(answer===questions[index].c)score++;});
-document.getElementById("quiz").style.display="none";
-document.getElementById("result").style.display="block";
-document.getElementById("score").textContent=score+"/10";
-document.getElementById("message").textContent=
-score>=9?"Friendship expert! 🏆":
-score>=7?"You know what friendship means! 💜":
-score>=5?"There's room to learn more!":
-"Keep learning about friendship!";
-document.getElementById("bar").style.width="100%";
-}
-
-showQuestion();
-</script></body>
-</html>
+document
