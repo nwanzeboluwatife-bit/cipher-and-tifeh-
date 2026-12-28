@@ -1,0 +1,201 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Who's More Likely? | Cipher & Tifeh</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#090711;color:white;font-family:Arial,sans-serif;min-height:100vh;padding:25px 18px}
+.container{max-width:500px;margin:auto}
+header{display:flex;justify-content:space-between;margin-bottom:35px}
+.logo{color:#b88cff;font-weight:bold;letter-spacing:2px}
+.back{color:#b88cff;text-decoration:none;font-size:13px}
+.tag{color:#b88cff;letter-spacing:3px;font-size:11px}
+h1{font-size:30px;margin:15px 0}
+.subtitle{color:#aaa4b8;font-size:14px;line-height:1.6}
+.card{background:#171020;border:1px solid #493267;border-radius:17px;padding:22px;margin-top:25px}
+.counter{color:#b88cff;font-size:12px}
+.question{font-size:22px;line-height:1.5;margin:22px 0}
+.choices{display:grid;gap:13px}
+.choice{background:#21172e;border:1px solid #493267;padding:18px;border-radius:12px;color:white;text-align:left;font-size:15px;cursor:pointer}
+.choice.selected{background:#57347b;border-color:#c59aff}
+.choice:disabled{opacity:.65}
+button{background:#9855d1;color:white;border:0;border-radius:10px;padding:15px;width:100%;font-size:14px;font-weight:bold;margin-top:20px;cursor:pointer}
+button:disabled{opacity:.4}
+.status{font-size:12px;color:#aaa4b8;line-height:1.6;margin-top:15px}
+.result{margin-top:20px;padding:15px;background:#21172e;border-radius:10px}
+.hidden{display:none}
+</style>
+</head><body>
+<div class="container"><header>
+<div class="logo">C&T / HUB</div>
+<a class="back" href="index.html">← HOME</a>
+</header><div class="tag">FRIENDSHIP GAME / 002</div>
+<h1>Who's More Likely To? 👀</h1>
+<p class="subtitle">Choose who you think is more likely to do it. Let's see if you both agree!</p><div class="card" id="game">
+<div class="counter" id="counter">QUESTION 1 OF 10</div>
+<div class="question" id="question"></div><div class="choices">
+<button class="choice" id="cipher">🔐 Cipher</button>
+<button class="choice" id="tifeh">💜 Tifeh</button>
+</div><button id="submit" disabled>Submit vote</button>
+
+<p class="status" id="status">Choose your answer.</p>
+</div><div class="card hidden" id="result">
+<div class="tag">VOTE SAVED</div>
+<h1>Your vote is in! 🎉</h1>
+<p class="subtitle" id="resultText"></p>
+<div class="result" id="voteCount"></div>
+<button id="next">Next question →</button>
+<button onclick="location.href='index.html'">Return home</button>
+</div></div><script type="module">
+import {
+auth,db,doc,getDoc,setDoc
+} from "./firebase.js";
+
+import {onAuthStateChanged}
+from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+const questions=[
+"Who catches feelings first?",
+"Who is more stubborn?",
+"Who talks more?",
+"Who is more likely to forget an important date?",
+"Who is more dramatic?",
+"Who gives better advice?",
+"Who is more likely to laugh at the wrong time?",
+"Who is more adventurous?",
+"Who is more likely to stay up late?",
+"Who is more protective of the friendship?"
+];
+
+const members={
+"ozoemenad4@gmail.com":"Cipher",
+"nwanzeboluwatife@gmail.com":"Tifeh"
+};
+
+let user=null;
+let current=0;
+let selected=null;
+let previousVotes={};
+
+const cipherButton=document.getElementById("cipher");
+const tifehButton=document.getElementById("tifeh");
+const submitButton=document.getElementById("submit");
+const status=document.getElementById("status");
+
+onAuthStateChanged(auth,async account=>{
+if(!account){
+location.replace("login.html");
+return;
+}
+
+user=account;
+
+if(!members[user.email.toLowerCase()]){
+status.textContent="This account is not authorised.";
+submitButton.disabled=true;
+return;
+}
+
+await showQuestion();
+});
+
+cipherButton.onclick=()=>selectVote("Cipher");
+tifehButton.onclick=()=>selectVote("Tifeh");
+
+function selectVote(name){
+selected=name;
+cipherButton.classList.toggle("selected",name==="Cipher");
+tifehButton.classList.toggle("selected",name==="Tifeh");
+submitButton.disabled=false;
+status.textContent="You selected "+name+".";
+}
+
+async function showQuestion(){
+selected=null;
+previousVotes={};
+
+document.getElementById("game").classList.remove("hidden");
+document.getElementById("result").classList.add("hidden");
+
+document.getElementById("counter").textContent=
+"QUESTION "+(current+1)+" OF "+questions.length;
+
+document.getElementById("question").textContent=questions[current];
+
+cipherButton.classList.remove("selected");
+tifehButton.classList.remove("selected");
+submitButton.disabled=true;
+
+try{
+const ref=doc(db,"shared","friendship","likelyVotes","question"+current);
+const snap=await getDoc(ref);
+
+if(snap.exists()){
+previousVotes=snap.data().votes||{};
+}
+
+if(previousVotes[user.email.toLowerCase()]){
+selected=previousVotes[user.email.toLowerCase()];
+selectVote(selected);
+status.textContent="You already voted on this question. You can change your vote.";
+}else{
+status.textContent="Choose your answer.";
+}
+}catch(error){
+status.textContent="Could not load votes: "+error.message;
+}
+}
+
+submitButton.onclick=async()=>{
+if(!selected||!user)return;
+
+submitButton.disabled=true;
+status.textContent="Saving your vote...";
+
+try{
+const ref=doc(db,"shared","friendship","likelyVotes","question"+current);
+const snap=await getDoc(ref);
+
+let votes=snap.exists()?(snap.data().votes||{}):{};
+
+votes[user.email.toLowerCase()]=selected;
+
+await setDoc(ref,{
+question:questions[current],
+votes:votes
+},{merge:true});
+
+previousVotes=votes;
+
+document.getElementById("game").classList.add("hidden");
+document.getElementById("result").classList.remove("hidden");
+
+const cipherVotes=Object.values(votes).filter(v=>v==="Cipher").length;
+const tifehVotes=Object.values(votes).filter(v=>v==="Tifeh").length;
+
+document.getElementById("resultText").textContent=
+"Your vote for "+selected+" has been recorded.";
+
+document.getElementById("voteCount").textContent=
+"Cipher: "+cipherVotes+" vote(s) | Tifeh: "+tifehVotes+" vote(s)";
+
+document.getElementById("next").textContent=
+current===questions.length-1?"Finish game":"Next question →";
+
+}catch(error){
+status.textContent="Could not save vote: "+error.message;
+submitButton.disabled=false;
+}
+};
+
+document.getElementById("next").onclick=()=>{
+if(current<questions.length-1){
+current++;
+showQuestion();
+}else{
+location.href="index.html";
+}
+};
+</script></body>
+</html>
