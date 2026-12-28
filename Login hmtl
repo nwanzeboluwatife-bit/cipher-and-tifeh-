@@ -1,0 +1,131 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Access | Cipher & Tifeh</title><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#080610;color:white;font-family:Arial,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-box{width:100%;max-width:390px;background:#110d1c;border:1px solid #7543a8;border-radius:18px;padding:35px 25px;box-shadow:0 0 35px #7136a333}
+.tag{color:#b98aff;font-size:11px;letter-spacing:4px;text-align:center}
+h1{text-align:center;font-size:28px;margin:20px 0 8px}
+h1 span{color:#b98aff}
+.subtitle{text-align:center;color:#a69bb5;font-size:13px;margin-bottom:30px}
+label{display:block;font-size:12px;margin:16px 0 8px;color:#c9b9df}
+input{width:100%;padding:14px;background:#090711;border:1px solid #38254d;border-radius:9px;color:white;outline:none}
+input:focus{border-color:#b98aff}
+button{width:100%;padding:15px;background:#8e4bca;border:0;border-radius:9px;color:white;font-weight:bold;margin-top:24px}
+.switch{text-align:center;font-size:13px;color:#b98aff;margin-top:22px;cursor:pointer}
+#message{text-align:center;font-size:12px;margin-top:15px;color:#ffb0b0;overflow-wrap:anywhere}
+.footer{text-align:center;margin-top:28px;font-size:10px;color:#766c82;letter-spacing:2px}
+#registerFields{display:none}
+</style></head><body>
+<div class="login-box"><div class="tag">PRIVATE NETWORK // 001</div>
+<h1>CIPHER <span>&</span> TIFEH</h1>
+<p class="subtitle">Your friendship. Your private universe.</p><form id="authForm"><div id="registerFields">
+<label>EMAIL ADDRESS</label>
+<input type="email" id="regEmail" placeholder="Enter your approved email"><label>CREATE PASSWORD</label>
+<input type="password" id="regPassword" placeholder="At least 6 characters">
+
+</div><div id="loginFields">
+<label>EMAIL ADDRESS</label>
+<input type="email" id="loginEmail" placeholder="Enter your email"><label>PASSWORD</label>
+<input type="password" id="loginPassword" placeholder="Enter password">
+
+</div><button type="submit" id="submitBtn">ACCESS HUB</button>
+
+</form><p class="switch" id="switchMode">New here? Create account</p>
+<p id="message"></p>
+<div class="footer">C&T SYSTEMS · 2026</div>
+</div><script type="module">
+import {
+auth, db,
+createUserWithEmailAndPassword,
+signInWithEmailAndPassword,
+sendEmailVerification,
+signOut,
+doc, getDoc, setDoc
+} from "./firebase.js";
+
+const approvedMembers = {
+"ozoemenad4@gmail.com": "Cipher",
+"nwanzeboluwatife@gmail.com": "Tifeh"
+};
+
+let registering = false;
+
+const form = document.getElementById("authForm");
+const registerFields = document.getElementById("registerFields");
+const loginFields = document.getElementById("loginFields");
+const switchMode = document.getElementById("switchMode");
+const message = document.getElementById("message");
+const button = document.getElementById("submitBtn");
+
+switchMode.onclick = () => {
+registering = !registering;
+registerFields.style.display = registering ? "block" : "none";
+loginFields.style.display = registering ? "none" : "block";
+button.textContent = registering ? "CREATE ACCOUNT" : "ACCESS HUB";
+switchMode.textContent = registering
+? "Already registered? Log in"
+: "New here? Create account";
+message.textContent = "";
+};
+
+form.onsubmit = async (event) => {
+event.preventDefault();
+button.disabled = true;
+message.textContent = "Connecting...";
+
+try {
+if (registering) {
+const email = document.getElementById("regEmail").value.trim().toLowerCase();
+const password = document.getElementById("regPassword").value;
+const username = approvedMembers[email];
+
+if (!username) throw new Error("This email is not authorised.");
+
+const credential = await createUserWithEmailAndPassword(auth,email,password);
+
+await sendEmailVerification(credential.user);
+await signOut(auth);
+
+message.textContent = "Verification email sent. Verify your email before logging in.";
+
+} else {
+const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+const password = document.getElementById("loginPassword").value;
+const username = approvedMembers[email];
+
+if (!username) throw new Error("This account is not authorised.");
+
+const credential = await signInWithEmailAndPassword(auth,email,password);
+
+if (!credential.user.emailVerified) {
+await signOut(auth);
+throw new Error("Please verify your email first.");
+}
+
+const profileRef = doc(db,"users",credential.user.uid);
+const profile = await getDoc(profileRef);
+
+if (profile.exists() && profile.data().username !== username) {
+await signOut(auth);
+throw new Error("Account identity mismatch.");
+}
+
+await setDoc(profileRef,{
+username,
+email
+},{merge:true});
+
+window.location.href = "index.html";
+}
+
+} catch(error) {
+message.textContent = error.message;
+} finally {
+button.disabled = false;
+}
+};
+</script></body>
+</html>
