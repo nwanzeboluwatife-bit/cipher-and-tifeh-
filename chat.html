@@ -1,0 +1,145 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Chat | Cipher & Tifeh</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080812;color:white;font-family:Arial,sans-serif;padding:15px}
+.container{max-width:550px;margin:auto}
+h1{text-align:center;color:#c49aff}
+.sub{text-align:center;color:#aaa}
+.chatbox{height:60vh;min-height:350px;overflow-y:auto;background:#141426;border:1px solid #792cff;border-radius:15px;padding:15px;margin:15px 0}
+.message{background:#24243b;padding:12px;border-radius:12px;margin:10px 0;max-width:85%;overflow-wrap:anywhere}
+.mine{margin-left:auto;background:#54249a}
+.message small{display:block;color:#ddd;font-size:11px;margin-bottom:6px}
+.message p{margin:0;white-space:pre-wrap}
+.controls{display:flex;gap:8px}
+textarea{flex:1;min-width:0;resize:none;height:50px;background:#141426;color:white;border:1px solid #792cff;border-radius:10px;padding:12px;font-size:15px}
+button{background:#8b35ff;color:white;border:0;border-radius:10px;padding:12px;cursor:pointer}
+.back{background:#29293d;margin-top:12px}
+#status{color:#c49aff;text-align:center}
+</style>
+</head>
+<body>
+<div class="container">
+<p class="sub">CIPHER & TIFEH</p>
+<h1>Private Chat 💬</h1>
+<p class="sub">Your friendship, one message at a time.</p><div class="chatbox" id="chatbox">
+<p>Connecting to your chat...</p>
+</div><div class="controls">
+<textarea id="messageInput" placeholder="Type your message..."></textarea>
+<button id="sendBtn" onclick="sendMessage()">Send</button>
+</div><p id="status"></p>
+<button class="back" onclick="location.href='index.html'">Back to Hub</button>
+</div><script type="module">
+import {
+auth,db,addDoc,collection,serverTimestamp,
+onSnapshot,query,orderBy
+} from "./firebase.js";
+
+import {
+onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+const names={
+"ozoemenad4@gmail.com":"Cipher",
+"nwanzeboluwatife@gmail.com":"Tifeh"
+};
+
+let currentUser=null;
+let stopListening=null;
+
+onAuthStateChanged(auth,user=>{
+if(!user || !names[user.email]){
+location.href="login.html";
+return;
+}
+
+currentUser=user;
+loadMessages();
+});
+
+async function sendMessage(){
+if(!currentUser)return;
+
+const input=document.getElementById("messageInput");
+const status=document.getElementById("status");
+const btn=document.getElementById("sendBtn");
+const message=input.value.trim();
+
+if(!message)return;
+
+btn.disabled=true;
+status.textContent="Sending...";
+
+try{
+await addDoc(collection(db,"shared","friendship","chatMessages"),{
+text:message,
+name:names[currentUser.email],
+email:currentUser.email,
+createdAt:serverTimestamp()
+});
+
+input.value="";
+status.textContent="";
+}catch(error){
+status.textContent="Message failed to send. Try again.";
+console.error(error);
+}
+
+btn.disabled=false;
+}
+
+function loadMessages(){
+const chatbox=document.getElementById("chatbox");
+
+const q=query(
+collection(db,"shared","friendship","chatMessages"),
+orderBy("createdAt","asc")
+);
+
+if(stopListening)stopListening();
+
+stopListening=onSnapshot(q,snapshot=>{
+chatbox.innerHTML="";
+
+if(snapshot.empty){
+chatbox.innerHTML="<p style='text-align:center;color:#aaa'>Say hello! Start your conversation. 💜</p>";
+return;
+}
+
+snapshot.forEach(messageDoc=>{
+const data=messageDoc.data();
+const card=document.createElement("div");
+
+card.className="message"+(data.email===currentUser.email?" mine":"");
+
+const author=document.createElement("small");
+author.textContent=data.name;
+
+const text=document.createElement("p");
+text.textContent=data.text;
+
+card.append(author,text);
+chatbox.appendChild(card);
+});
+
+chatbox.scrollTop=chatbox.scrollHeight;
+
+},error=>{
+chatbox.textContent="Could not load messages. Please refresh.";
+console.error(error);
+});
+}
+
+window.sendMessage=sendMessage;
+
+document.getElementById("messageInput").addEventListener("keydown",event=>{
+if(event.key==="Enter" && !event.shiftKey){
+event.preventDefault();
+sendMessage();
+}
+});
+</script></body>
+</html>
