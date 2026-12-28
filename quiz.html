@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Friendship Quiz | Cipher & Tifeh</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#090711;color:white;font-family:Arial,sans-serif;min-height:100vh;padding:25px 18px}
+.container{max-width:500px;margin:auto}
+header{display:flex;justify-content:space-between;margin-bottom:35px}
+.logo{color:#b88cff;font-weight:bold;letter-spacing:2px}
+.back{color:#b88cff;text-decoration:none;font-size:13px}
+.tag{color:#b88cff;letter-spacing:3px;font-size:11px}
+h1{font-size:30px;margin:15px 0}
+.subtitle{color:#aaa4b8;font-size:14px;line-height:1.6}
+.card{background:#171020;border:1px solid #493267;border-radius:17px;padding:22px;margin-top:25px}
+.progress{height:5px;background:#30243e;border-radius:10px;margin:18px 0}
+.bar{height:5px;background:#b88cff;border-radius:10px;width:0%}
+.question{font-size:19px;line-height:1.5;margin:20px 0}
+.options{display:grid;gap:12px}
+.option{background:#21172e;border:1px solid #493267;padding:15px;border-radius:10px;color:white;text-align:left;font-size:14px;cursor:pointer}
+.option.selected{background:#57347b;border-color:#c59aff}
+button{background:#9855d1;color:white;border:0;border-radius:10px;padding:15px;width:100%;font-size:14px;font-weight:bold;margin-top:20px;cursor:pointer}
+button:disabled{opacity:.4}
+.result{text-align:center;display:none}
+.score{font-size:55px;color:#c59aff;margin:20px}
+.small{font-size:12px;color:#aaa4b8;margin-top:15px}
+</style></head><body>
+<div class="container"><header>
+<div class="logo">C&T / HUB</div>
+<a class="back" href="index.html">← HOME</a>
+</header><section id="quiz">
+<div class="tag">FRIENDSHIP TEST / 001</div>
+<h1>How well do you know each other?</h1>
+<p class="subtitle">Ten questions. One friendship. Let's see how much you really know.</p><div class="card">
+<div id="counter">QUESTION 1 OF 10</div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div class="question" id="question"></div>
+<div class="options" id="options"></div>
+<button id="next" disabled>Next question →</button>
+</div>
+</section><section class="card result" id="result">
+<div class="tag">TEST COMPLETED</div>
+<h1>Your result</h1>
+<div class="score" id="score"></div>
+<h2 id="message"></h2>
+<p class="small">Take a screenshot and share your result with your friend!</p>
+<button onclick="location.reload()">Try again</button>
+<button onclick="location.href='index.html'">Return home</button>
+</section></div><script>
+const questions=[
+{q:"What makes a friendship strong?",a:["Trust and honesty","Only having fun","Always agreeing","Buying gifts"],c:0},
+{q:"What should you do when your friend is upset?",a:["Ignore them","Listen and support them","Laugh at them","Change the subject"],c:1},
+{q:"What matters most in a friendship?",a:["Popularity","Competition","Loyalty","Expensive gifts"],c:2},
+{q:"If you have a misunderstanding, what is best?",a:["Stop talking forever","Talk it out","Post about it","Tell everyone"],c:1},
+{q:"What is a good way to make memories?",a:["Spend meaningful time together","Avoid each other","Keep secrets from each other","Compete constantly"],c:0},
+{q:"A real friend should be able to...",a:["Always be perfect","Control your choices","Be honest with you","Agree with everything"],c:2},
+{q:"What is important when sharing a secret?",a:["Tell everybody","Respect their privacy","Use it against them","Make jokes about it"],c:1},
+{q:"What makes conversations meaningful?",a:["Only talking about yourself","Listening to each other","Checking your phone constantly","Avoiding serious topics"],c:1},
+{q:"When your friend succeeds, you should...",a:["Feel jealous","Celebrate them","Ignore it","Compete with them"],c:1},
+{q:"What should friendship feel like?",a:["A competition","A burden","A safe and happy space","A constant argument"],c:2}
+];
+
+let current=0,answers=[],selected=null;
+
+function showQuestion(){
+selected=null;
+const q=questions[current];
+document.getElementById("counter").textContent=`QUESTION ${current+1} OF ${questions.length}`;
+document.getElementById("question").textContent=q.q;
+document.getElementById("bar").style.width=((current)/questions.length*100)+"%";
+document.getElementById("next").disabled=true;
+document.getElementById("next").textContent=current===questions.length-1?"See my result →":"Next question →";
+
+const options=document.getElementById("options");
+options.innerHTML="";
+q.a.forEach((answer,index)=>{
+const btn=document.createElement("button");
+btn.className="option";
+btn.textContent=answer;
+btn.onclick=()=>{
+selected=index;
+document.querySelectorAll(".option").forEach(b=>b.classList.remove("selected"));
+btn.classList.add("selected");
+document.getElementById("next").disabled=false;
+};
+options.appendChild(btn);
+});
+}
+
+document.getElementById("next").onclick=()=>{
+if(selected===null)return;
+answers.push(selected);
+if(current<questions.length-1){
+current++;
+showQuestion();
+}else{
+showResult();
+}
+};
+
+function showResult(){
+let score=0;
+answers.forEach((answer,index)=>{if(answer===questions[index].c)score++;});
+document.getElementById("quiz").style.display="none";
+document.getElementById("result").style.display="block";
+document.getElementById("score").textContent=score+"/10";
+document.getElementById("message").textContent=
+score>=9?"Friendship expert! 🏆":
+score>=7?"You know what friendship means! 💜":
+score>=5?"There's room to learn more!":
+"Keep learning about friendship!";
+document.getElementById("bar").style.width="100%";
+}
+
+showQuestion();
+</script></body>
+</html>
