@@ -2,8 +2,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cipher & Tifeh | Friendship Hub</title>
-<style>
+<title>Cipher & Tifeh | Friendship Hub</title><style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#090711;color:white;font-family:Arial,sans-serif;min-height:100vh}
 .container{max-width:480px;margin:auto;padding:25px 20px}
@@ -27,11 +26,8 @@ h1 span{color:#b88cff}
 .feature p{color:#9991a7;font-size:11px;line-height:1.5}
 footer{text-align:center;margin-top:45px;padding-bottom:25px;color:#777080;font-size:11px;letter-spacing:2px}
 button{background:#8e4bca;border:0;border-radius:8px;color:white;padding:12px 20px;margin-top:20px}
-</style>
-</head>
-<body>
-<div class="container">
-<header>
+</style></head><body>
+<div class="container"><header>
 <div class="logo">C&T / HUB</div>
 <div class="status">● SYSTEM ONLINE</div>
 </header><section class="welcome">
@@ -43,28 +39,30 @@ button{background:#8e4bca;border:0;border-radius:8px;color:white;padding:12px 20
 <p>A little corner of the internet created for Cipher and Tifeh. Explore, compete, share memories and create new ones.</p>
 </div><h2 class="section-title">Explore your universe</h2><div class="features">
 <div class="feature" onclick="openFeature('Friendship Quiz')"><div class="icon">🧠</div><h3>Friendship Quiz</h3><p>How well do you know each other?</p></div>
-<div class="feature" onclick="openFeature('Who's More Likely?')"><div class="icon">🎯</div><h3>Who's More Likely?</h3><p>Let the accusations begin.</p></div>
+<div class="feature" onclick="openFeature('Who’s More Likely?')"><div class="icon">🎯</div><h3>Who's More Likely?</h3><p>Let the accusations begin.</p></div>
 <div class="feature" onclick="openFeature('Random Talks')"><div class="icon">💬</div><h3>Random Talks</h3><p>Questions worth answering.</p></div>
 <div class="feature" onclick="openFeature('Memory Vault')"><div class="icon">📁</div><h3>Memory Vault</h3><p>Keep your favourite moments.</p></div>
 <div class="feature" onclick="openFeature('Secret Notes')"><div class="icon">🔐</div><h3>Secret Notes</h3><p>Messages between you two.</p></div>
 <div class="feature" onclick="openFeature('Scoreboard')"><div class="icon">🏆</div><h3>Scoreboard</h3><p>Who is winning?</p></div>
 </div><button onclick="logout()">LOG OUT</button>
 
-<footer>CIPHER & TIFEH · EST. 2026</footer>
-</div><script type="module">
-import {auth,signOut} from "./firebase.js";
+<footer>CIPHER & TIFEH · EST. 2026</footer></div><script type="module">
+import {auth, signOut} from "./firebase.js";
+import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-if (!auth.currentUser) {
-window.location.href="login.html";
-}
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    window.location.replace("login.html");
+  }
+});
 
-window.logout=async()=>{
-await signOut(auth);
-window.location.href="login.html";
+window.logout = async () => {
+  await signOut(auth);
+  window.location.replace("login.html");
 };
 
-window.openFeature=(name)=>{
-alert(name+" is coming soon!");
+window.openFeature = (name) => {
+  alert(name + " is coming soon!");
 };
 </script></body>
 </html>
