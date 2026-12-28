@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Random Talks | Cipher & Tifeh</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080812;color:#fff;font-family:Arial,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px}
+.card{width:100%;max-width:480px;background:#141426;border:1px solid #792cff;border-radius:20px;padding:28px;text-align:center;box-shadow:0 0 25px #792cff33}
+h1{color:#c49aff}
+.tag{color:#aaa;font-size:13px}
+.question{font-size:21px;line-height:1.5;margin:35px 0;min-height:110px}
+button{background:#8b35ff;color:white;border:0;padding:14px 22px;border-radius:10px;font-size:15px;cursor:pointer;margin:6px}
+button:hover{background:#a45cff}
+.back{background:#29293d}
+</style>
+</head>
+<body>
+<div class="card">
+<p class="tag">CIPHER & TIFEH</p>
+<h1>Random Talks 💬</h1>
+<p class="tag">One question. Two minds. Endless conversations.</p><div class="question" id="question">
+Ready for a random conversation?
+</div><button onclick="newQuestion()">Give us a question</button>
+<br>
+<button class="back" onclick="location.href='index.html'">Back to Hub</button>
+
+</div><script>
+const questions = [
+"What was your first impression of me?",
+"What is one thing you wish people understood about you?",
+"What is your biggest dream?",
+"What memory always makes you smile?",
+"What is something you have never told me?",
+"If we could travel anywhere together, where would we go?",
+"What is one thing you want to achieve this year?",
+"What makes you feel appreciated?",
+"What is your funniest childhood memory?",
+"What is one fear you want to overcome?",
+"What do you think makes our friendship special?",
+"What is something new you want us to try?",
+"If you could relive one day of your life, which would it be?",
+"What is your biggest pet peeve?",
+"What is one lesson life has taught you recently?",
+"What is something you are proud of but rarely talk about?",
+"What would our friendship look like in ten years?",
+"What is one question you have always wanted to ask me?",
+"What instantly puts you in a good mood?",
+"What is one thing you would never compromise on?"
+];
+
+function newQuestion(){
+const random = Math.floor(Math.random()*questions.length);
+document.getElementById("question").textContent = questions[random];
+}
+</script></body>
+</html>
