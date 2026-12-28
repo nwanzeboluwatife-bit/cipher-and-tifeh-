@@ -1,0 +1,138 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secret Notes | Cipher & Tifeh</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#080812;color:white;font-family:Arial,sans-serif}
+.container{max-width:520px;margin:auto}
+h1{text-align:center;color:#c49aff}
+.sub{text-align:center;color:#aaa}
+.box,.note{background:#141426;border:1px solid #792cff;border-radius:15px;padding:18px;margin:18px 0}
+textarea{width:100%;min-height:110px;padding:13px;background:#080812;color:white;border:1px solid #555;border-radius:8px;font-size:15px}
+button{background:#8b35ff;color:white;border:0;padding:13px 20px;border-radius:9px;cursor:pointer;margin-top:10px}
+.back{background:#29293d}
+.note small{color:#aaa}
+.note p{white-space:pre-wrap;overflow-wrap:anywhere}
+#status{color:#c49aff}
+</style>
+</head>
+<body>
+<div class="container">
+<p class="sub">CIPHER & TIFEH</p>
+<h1>Secret Notes 🔐</h1>
+<p class="sub">Little thoughts, safely shared.</p><div class="box">
+<h3>Write a secret note</h3>
+<textarea id="noteText" placeholder="Write something you want to share..."></textarea>
+<br>
+<button id="sendBtn" onclick="sendNote()">Send Note</button>
+<p id="status"></p>
+</div><h2>Our Notes 💜</h2>
+<div id="notes">Loading notes...</div><button class="back" onclick="location.href='index.html'">Back to Hub</button>
+
+</div><script type="module">
+import {
+auth,db,addDoc,collection,serverTimestamp,
+onSnapshot,query,orderBy
+} from "./firebase.js";
+
+import {
+onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+const names={
+"ozoemenad4@gmail.com":"Cipher",
+"nwanzeboluwatife@gmail.com":"Tifeh"
+};
+
+let currentUser=null;
+let stopListening=null;
+
+onAuthStateChanged(auth,user=>{
+if(!user || !names[user.email]){
+location.href="login.html";
+return;
+}
+currentUser=user;
+loadNotes();
+});
+
+async function sendNote(){
+if(!currentUser)return;
+
+const text=document.getElementById("noteText").value.trim();
+const status=document.getElementById("status");
+const btn=document.getElementById("sendBtn");
+
+if(!text){
+status.textContent="Write your note first.";
+return;
+}
+
+btn.disabled=true;
+status.textContent="Sending...";
+
+try{
+await addDoc(collection(db,"shared","friendship","secretNotes"),{
+text:text,
+name:names[currentUser.email],
+email:currentUser.email,
+createdAt:serverTimestamp()
+});
+
+document.getElementById("noteText").value="";
+status.textContent="Your note has been shared! 💜";
+
+}catch(error){
+status.textContent="Could not send note. Try again.";
+console.error(error);
+}
+
+btn.disabled=false;
+}
+
+function loadNotes(){
+const notesBox=document.getElementById("notes");
+
+const q=query(
+collection(db,"shared","friendship","secretNotes"),
+orderBy("createdAt","desc")
+);
+
+if(stopListening)stopListening();
+
+stopListening=onSnapshot(q,snapshot=>{
+notesBox.innerHTML="";
+
+if(snapshot.empty){
+notesBox.innerHTML="<p>No notes yet. Leave the first one! 💜</p>";
+return;
+}
+
+snapshot.forEach(document=>{
+const data=document.data();
+const date=data.createdAt?.toDate().toLocaleString() || "Just now";
+
+const card=document.createElement("div");
+card.className="note";
+
+const author=document.createElement("small");
+author.textContent=data.name+" • "+date;
+
+const message=document.createElement("p");
+message.textContent=data.text;
+
+card.append(author,message);
+notesBox.appendChild(card);
+});
+
+},error=>{
+notesBox.textContent="Could not load notes.";
+console.error(error);
+});
+}
+
+window.sendNote=sendNote;
+</script></body>
+</html>
