@@ -1,0 +1,142 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scoreboard | Cipher & Tifeh</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#090711;color:white;font-family:Arial,sans-serif;min-height:100vh;padding:25px 18px}
+.container{max-width:500px;margin:auto}
+header{display:flex;justify-content:space-between;margin-bottom:40px}
+.logo{color:#b88cff;font-weight:bold;letter-spacing:2px}
+.back{color:#b88cff;text-decoration:none;font-size:13px}
+.tag{color:#b88cff;letter-spacing:3px;font-size:11px}
+h1{font-size:30px;margin:15px 0}
+.subtitle{color:#aaa4b8;font-size:14px;line-height:1.6}
+.card{background:#171020;border:1px solid #493267;border-radius:17px;padding:22px;margin-top:20px}
+.member{display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-bottom:1px solid #30243e}
+.member:last-child{border-bottom:0}
+.name{font-size:17px;font-weight:bold}
+.label{font-size:11px;color:#aaa4b8;margin-top:6px}
+.score{font-size:28px;color:#c59aff;font-weight:bold}
+.winner{color:#75e6b1;font-size:11px;margin-top:6px}
+button{background:#9855d1;color:white;border:0;border-radius:10px;padding:15px;width:100%;font-size:14px;font-weight:bold;margin-top:20px;cursor:pointer}
+.status{color:#aaa4b8;font-size:12px;line-height:1.6;margin-top:15px}
+</style>
+</head>
+<body>
+<div class="container"><header>
+<div class="logo">C&T / HUB</div>
+<a class="back" href="index.html">← HOME</a>
+</header><div class="tag">FRIENDSHIP TEST / SCOREBOARD</div>
+<h1>The Scoreboard 🏆</h1>
+<p class="subtitle">Two friends. One scoreboard. See how you both performed.</p><div class="card">
+<div class="member">
+<div>
+<div class="name">Cipher 🔐</div>
+<div class="label" id="cipherDate">Waiting for score...</div>
+<div class="winner" id="cipherWinner"></div>
+</div>
+<div class="score" id="cipherScore">—</div>
+</div><div class="member">
+<div>
+<div class="name">Tifeh 💜</div>
+<div class="label" id="tifehDate">Waiting for score...</div>
+<div class="winner" id="tifehWinner"></div>
+</div>
+<div class="score" id="tifehScore">—</div>
+</div>
+</div><p class="status" id="status">Connecting to the friendship database...</p><button onclick="location.href='quiz.html'">Take the quiz again</button>
+<button onclick="location.reload()">Refresh scoreboard</button>
+
+</div><script type="module">
+import {auth,db,collection,query,orderBy,onSnapshot}
+from "./firebase.js";
+
+import {onAuthStateChanged}
+from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+const cipherScore=document.getElementById("cipherScore");
+const tifehScore=document.getElementById("tifehScore");
+const cipherDate=document.getElementById("cipherDate");
+const tifehDate=document.getElementById("tifehDate");
+const status=document.getElementById("status");
+
+const members={
+"Cipher":{score:cipherScore,date:cipherDate},
+"Tifeh":{score:tifehScore,date:tifehDate}
+};
+
+const approvedEmails=[
+"ozoemenad4@gmail.com",
+"nwanzeboluwatife@gmail.com"
+];
+
+function displayScores(snapshot){
+let latest={Cipher:null,Tifeh:null};
+
+snapshot.forEach(item=>{
+const data=item.data();
+if(!members[data.name])return;
+
+const old=latest[data.name];
+const time=data.createdAt?.toMillis?.()||0;
+
+if(!old||time>old.time){
+latest[data.name]={score:data.score,time:time};
+}
+});
+
+for(const name of ["Cipher","Tifeh"]){
+const entry=latest[name];
+if(entry){
+members[name].score.textContent=entry.score+"/10";
+members[name].date.textContent=entry.time
+? "Last attempt: "+new Date(entry.time).toLocaleString()
+: "Score saved";
+}else{
+members[name].score.textContent="—";
+members[name].date.textContent="No score yet";
+}
+}
+
+document.getElementById("cipherWinner").textContent="";
+document.getElementById("tifehWinner").textContent="";
+
+if(latest.Cipher&&latest.Tifeh){
+if(latest.Cipher.score>latest.Tifeh.score){
+document.getElementById("cipherWinner").textContent="CURRENT LEADER 🏆";
+}else if(latest.Tifeh.score>latest.Cipher.score){
+document.getElementById("tifehWinner").textContent="CURRENT LEADER 🏆";
+}else{
+document.getElementById("cipherWinner").textContent="IT'S A TIE 💜";
+document.getElementById("tifehWinner").textContent="IT'S A TIE 💜";
+}
+}
+
+status.textContent="Scores updated live. 💜";
+}
+
+onAuthStateChanged(auth,user=>{
+if(!user){
+location.replace("login.html");
+return;
+}
+
+if(!approvedEmails.includes(user.email.toLowerCase())){
+status.textContent="This account is not authorised.";
+return;
+}
+
+const scoresQuery=query(
+collection(db,"shared","friendship","quizScores"),
+orderBy("createdAt","desc")
+);
+
+onSnapshot(scoresQuery,displayScores,error=>{
+console.error(error);
+status.textContent="Unable to load scores: "+error.message;
+});
+});
+</script></body>
+</html>
